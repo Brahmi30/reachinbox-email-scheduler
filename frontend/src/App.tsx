@@ -3,7 +3,11 @@ import Dashboard from "./components/Dashboard";
 import ComposeEmail from "./components/ComposeEmail";
 import EmailDetail from "./components/EmailDetail";
 
-type Page = "login" | "dashboard" | "compose" | "detail";
+type Page =
+  | "login"
+  | "dashboard"
+  | "compose"
+  | "detail";
 
 interface ScheduledEmail {
   to: string;
@@ -22,8 +26,13 @@ interface ScheduleEmailData {
   hourlyLimit: number;
 }
 
+const API_URL =
+  import.meta.env.VITE_API_URL ||
+  "http://localhost:5000";
+
 function App() {
-  const [page, setPage] = useState<Page>("login");
+  const [page, setPage] =
+    useState<Page>("login");
 
   const [selectedEmail, setSelectedEmail] =
     useState<ScheduledEmail | null>(null);
@@ -33,7 +42,8 @@ function App() {
       {
         to: "Mohan Mantri",
         time: "Tue 9:15:12 AM",
-        subject: "Meeting follow-up - Scheduled",
+        subject:
+          "Meeting follow-up - Scheduled",
         preview:
           "Hi Mohan, just wanted to follow up on our meeting...",
         body:
@@ -57,7 +67,9 @@ function App() {
       window.location.search
     );
 
-    if (params.get("login") === "success") {
+    if (
+      params.get("login") === "success"
+    ) {
       window.history.replaceState(
         {},
         document.title,
@@ -70,7 +82,7 @@ function App() {
 
   const handleGoogleLogin = () => {
     window.location.href =
-      "http://localhost:5000/api/auth/google";
+      `${API_URL}/api/auth/google`;
   };
 
   const handleSchedule = async (
@@ -78,11 +90,12 @@ function App() {
   ) => {
     try {
       const response = await fetch(
-        "http://localhost:5000/api/emails/schedule",
+        `${API_URL}/api/emails/schedule`,
         {
           method: "POST",
           headers: {
-            "Content-Type": "application/json",
+            "Content-Type":
+              "application/json",
           },
           body: JSON.stringify(data),
         }
@@ -94,26 +107,34 @@ function App() {
         );
       }
 
-      const emails = await response.json();
+      const emails =
+        await response.json();
 
       const newEmails: ScheduledEmail[] =
         emails.map((email: any) => ({
           to: email.to_email,
+
           time: new Date(
             email.scheduled_at
           ).toLocaleString(),
+
           subject: email.subject,
+
           preview:
             email.body.length > 60
-              ? email.body.slice(0, 60) + "..."
+              ? email.body.slice(0, 60) +
+                "..."
               : email.body,
+
           body: email.body,
         }));
 
-      setScheduledEmails((currentEmails) => [
-        ...currentEmails,
-        ...newEmails,
-      ]);
+      setScheduledEmails(
+        (currentEmails) => [
+          ...currentEmails,
+          ...newEmails,
+        ]
+      );
 
       setPage("dashboard");
     } catch (error) {
@@ -128,7 +149,9 @@ function App() {
     }
   };
 
-  const handleEmailClick = (email: any) => {
+  const handleEmailClick = (
+    email: any
+  ) => {
     setSelectedEmail({
       to: email.to,
       time: email.time,
@@ -157,7 +180,8 @@ function App() {
             width: "380px",
             textAlign: "center",
             padding: "40px",
-            border: "1px solid #e5e7eb",
+            border:
+              "1px solid #e5e7eb",
             borderRadius: "16px",
             boxShadow:
               "0 10px 30px rgba(0,0,0,0.08)",
@@ -193,13 +217,16 @@ function App() {
           </p>
 
           <button
-            onClick={handleGoogleLogin}
+            onClick={
+              handleGoogleLogin
+            }
             style={{
               width: "100%",
               padding: "13px 20px",
               borderRadius: "8px",
               background: "#ffffff",
-              border: "1px solid #d1d5db",
+              border:
+                "1px solid #d1d5db",
               cursor: "pointer",
               fontSize: "15px",
               fontWeight: "500",
@@ -217,17 +244,27 @@ function App() {
       {/* DASHBOARD */}
       {page === "dashboard" && (
         <Dashboard
-          scheduledEmails={scheduledEmails}
-          onCompose={() => setPage("compose")}
-          onEmailClick={handleEmailClick}
+          scheduledEmails={
+            scheduledEmails
+          }
+          onCompose={() =>
+            setPage("compose")
+          }
+          onEmailClick={
+            handleEmailClick
+          }
         />
       )}
 
       {/* COMPOSE */}
       {page === "compose" && (
         <ComposeEmail
-          onBack={() => setPage("dashboard")}
-          onSchedule={handleSchedule}
+          onBack={() =>
+            setPage("dashboard")
+          }
+          onSchedule={
+            handleSchedule
+          }
         />
       )}
 

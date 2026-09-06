@@ -37,11 +37,18 @@ router.get("/google/callback", async (req, res) => {
 
     console.log("Google user:", data);
 
+    const frontendUrl =
+      process.env.FRONTEND_URL ||
+      "http://localhost:5173";
+
     res.redirect(
-      "http://localhost:5173/?login=success"
+      `${frontendUrl}/?login=success`
     );
   } catch (error) {
-    console.error("Google OAuth error:", error);
+    console.error(
+      "Google OAuth error:",
+      error
+    );
 
     res.status(500).json({
       message: "Google login failed",

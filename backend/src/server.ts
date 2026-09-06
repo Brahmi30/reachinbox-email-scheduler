@@ -13,7 +13,8 @@ import "./workers/emailWorker";
 
 const app = express();
 
-const PORT = 5000;
+const PORT = Number(process.env.PORT) || 5000;
+const HOST = "0.0.0.0";
 
 app.use(cors());
 app.use(express.json());
@@ -21,6 +22,7 @@ app.use(express.json());
 app.use("/api/emails", emailRoutes);
 app.use("/api/slack", slackRoutes);
 app.use("/api/auth", authRoutes);
+
 /*
  * BullMQ Live Dashboard
  */
@@ -56,12 +58,12 @@ app.get("/db-test", async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, HOST, () => {
   console.log(
-    `Server running on http://localhost:${PORT}`
+    `Server running on port ${PORT}`
   );
 
   console.log(
-    `BullMQ dashboard: http://localhost:${PORT}/admin/queues`
+    `BullMQ dashboard: /admin/queues`
   );
 });

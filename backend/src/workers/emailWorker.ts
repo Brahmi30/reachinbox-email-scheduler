@@ -6,17 +6,27 @@ import { emailQueue } from "../services/emailService";
 import { sendSlackNotification } from "../services/slackService";
 import { indexEmail } from "../services/elasticsearchService";
 
-const connection = new IORedis({
-  host: "localhost",
-  port: 6379,
-  maxRetriesPerRequest: null,
-});
+const redisUrl = process.env.REDIS_URL;
 
-const limiterConnection = new IORedis({
-  host: "localhost",
-  port: 6379,
-  maxRetriesPerRequest: null,
-});
+const connection = redisUrl
+  ? new IORedis(redisUrl, {
+      maxRetriesPerRequest: null,
+    })
+  : new IORedis({
+      host: "localhost",
+      port: 6379,
+      maxRetriesPerRequest: null,
+    });
+
+const limiterConnection = redisUrl
+  ? new IORedis(redisUrl, {
+      maxRetriesPerRequest: null,
+    })
+  : new IORedis({
+      host: "localhost",
+      port: 6379,
+      maxRetriesPerRequest: null,
+    });
 
 const getISTDate = (): Date => {
   return new Date(
@@ -194,6 +204,7 @@ const emailWorker = new Worker(
         },
         {
           delay,
+
           jobId:
             `email-${emailId}-next-hour-${Date.now()}`,
         }
@@ -270,7 +281,9 @@ const emailWorker = new Worker(
 
   {
     connection,
-    concurrency: 5,
+
+    concurrency:
+      Number(process.env.WORKER_CONCURRENCY) || 5,
   }
 );
 

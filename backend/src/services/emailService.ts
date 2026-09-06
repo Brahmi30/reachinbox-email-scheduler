@@ -6,11 +6,17 @@ import {
   indexEmail,
 } from "./elasticsearchService";
 
-const connection = new IORedis({
-  host: "localhost",
-  port: 6379,
-  maxRetriesPerRequest: null,
-});
+const redisUrl = process.env.REDIS_URL;
+
+const connection = redisUrl
+  ? new IORedis(redisUrl, {
+      maxRetriesPerRequest: null,
+    })
+  : new IORedis({
+      host: "localhost",
+      port: 6379,
+      maxRetriesPerRequest: null,
+    });
 
 export const emailQueue = new Queue("emailQueue", {
   connection,
@@ -78,11 +84,6 @@ export async function createEmail(data: CreateEmailData) {
 
     /*
      * Add delay between recipients.
-     *
-     * Example:
-     * Email 1 → scheduled time
-     * Email 2 → scheduled time + delay
-     * Email 3 → scheduled time + 2 × delay
      */
     const recipientDelay =
       baseDelay +

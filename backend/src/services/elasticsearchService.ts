@@ -6,21 +6,37 @@ dotenv.config();
 
 export const EMAIL_INDEX = "emails";
 
-export const elasticClient = new Client({
-  node: "https://localhost:9200",
+const elasticsearchUrl =
+  process.env.ELASTICSEARCH_URL || "https://localhost:9200";
+
+const elasticsearchUsername =
+  process.env.ELASTICSEARCH_USERNAME || "elastic";
+
+const elasticsearchPassword =
+  process.env.ELASTICSEARCH_PASSWORD ||
+  process.env.ELASTIC_PASSWORD;
+
+const caPath = process.env.ELASTICSEARCH_CA_PATH;
+
+const clientOptions: any = {
+  node: elasticsearchUrl,
 
   auth: {
-    username: "elastic",
-    password: process.env.ELASTIC_PASSWORD!,
+    username: elasticsearchUsername,
+    password: elasticsearchPassword,
   },
+};
 
-  tls: {
-    ca: fs.readFileSync(
-      "C:/elasticsearch/elasticsearch-9.5.3/config/certs/http_ca.crt"
-    ),
+// Use CA only when running Elasticsearch locally.
+// Cloud Elasticsearch normally does not need the local CA file.
+if (caPath && fs.existsSync(caPath)) {
+  clientOptions.tls = {
+    ca: fs.readFileSync(caPath),
     rejectUnauthorized: true,
-  },
-});
+  };
+}
+
+export const elasticClient = new Client(clientOptions);
 
 /*
  * Create the emails index if it doesn't exist.
@@ -33,26 +49,33 @@ export async function ensureEmailIndex() {
   if (!exists) {
     await elasticClient.indices.create({
       index: EMAIL_INDEX,
+
       mappings: {
         properties: {
           id: {
             type: "integer",
           },
+
           to: {
             type: "text",
           },
+
           subject: {
             type: "text",
           },
+
           body: {
             type: "text",
           },
+
           scheduledAt: {
             type: "date",
           },
+
           status: {
             type: "keyword",
           },
+
           createdAt: {
             type: "date",
           },
@@ -82,7 +105,9 @@ export async function indexEmail(email: {
     document: email,
   });
 
-  console.log(`Email ${email.id} indexed in Elasticsearch`);
+  console.log(
+    `Email ${email.id} indexed in Elasticsearch`
+  );
 }
 
 /*
@@ -91,6 +116,7 @@ export async function indexEmail(email: {
 export async function searchEmails(query: string) {
   const result = await elasticClient.search({
     index: EMAIL_INDEX,
+
     query: {
       multi_match: {
         query,
