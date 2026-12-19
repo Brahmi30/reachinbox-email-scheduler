@@ -6,6 +6,9 @@ dotenv.config();
 
 export const EMAIL_INDEX = "emails";
 
+// Set ELASTICSEARCH_DISABLED=true on the host to run without Elasticsearch.
+const elasticDisabled = process.env.ELASTICSEARCH_DISABLED === "true";
+
 const elasticsearchUrl =
   process.env.ELASTICSEARCH_URL || "https://localhost:9200";
 
@@ -42,53 +45,43 @@ export const elasticClient = new Client(clientOptions);
  * Create the emails index if it doesn't exist.
  */
 export async function ensureEmailIndex() {
-  const exists = await elasticClient.indices.exists({
-    index: EMAIL_INDEX,
-  });
+  if (elasticDisabled) return;
 
-  if (!exists) {
-    await elasticClient.indices.create({
+  try {
+    const exists = await elasticClient.indices.exists({
       index: EMAIL_INDEX,
-
-      mappings: {
-        properties: {
-          id: {
-            type: "integer",
-          },
-
-          to: {
-            type: "text",
-          },
-
-          subject: {
-            type: "text",
-          },
-
-          body: {
-            type: "text",
-          },
-
-          scheduledAt: {
-            type: "date",
-          },
-
-          status: {
-            type: "keyword",
-          },
-
-          createdAt: {
-            type: "date",
-          },
-        },
-      },
     });
 
-    console.log("Elasticsearch index created");
+    if (!exists) {
+      await elasticClient.indices.create({
+        index: EMAIL_INDEX,
+
+        mappings: {
+          properties: {
+            id: { type: "integer" },
+            to: { type: "text" },
+            subject: { type: "text" },
+            body: { type: "text" },
+            scheduledAt: { type: "date" },
+            status: { type: "keyword" },
+            createdAt: { type: "date" },
+          },
+        },
+      });
+
+      console.log("Elasticsearch index created");
+    }
+  } catch (error) {
+    console.error(
+      "Elasticsearch unavailable, skipping index setup:",
+      error
+    );
   }
 }
 
 /*
  * Add an email to Elasticsearch.
+ * A failure here must never stop an email from being scheduled or sent.
  */
 export async function indexEmail(email: {
   id: number;
@@ -99,31 +92,47 @@ export async function indexEmail(email: {
   status: string;
   createdAt: string;
 }) {
-  await elasticClient.index({
-    index: EMAIL_INDEX,
-    id: String(email.id),
-    document: email,
-  });
+  if (elasticDisabled) return;
 
-  console.log(
-    `Email ${email.id} indexed in Elasticsearch`
-  );
+  try {
+    await elasticClient.index({
+      index: EMAIL_INDEX,
+      id: String(email.id),
+      document: email,
+    });
+
+    console.log(
+      `Email ${email.id} indexed in Elasticsearch`
+    );
+  } catch (error) {
+    console.error(
+      `Could not index email ${email.id}:`,
+      error
+    );
+  }
 }
 
 /*
  * Search emails.
  */
 export async function searchEmails(query: string) {
-  const result = await elasticClient.search({
-    index: EMAIL_INDEX,
+  if (elasticDisabled) return [];
 
-    query: {
-      multi_match: {
-        query,
-        fields: ["to", "subject", "body"],
+  try {
+    const result = await elasticClient.search({
+      index: EMAIL_INDEX,
+
+      query: {
+        multi_match: {
+          query,
+          fields: ["to", "subject", "body"],
+        },
       },
-    },
-  });
+    });
 
-  return result.hits.hits;
+    return result.hits.hits;
+  } catch (error) {
+    console.error("Elasticsearch search failed:", error);
+    return [];
+  }
 }
