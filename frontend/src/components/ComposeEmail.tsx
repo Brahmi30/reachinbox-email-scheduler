@@ -90,7 +90,7 @@ const [emails, setEmails] = useState<string[]>([]);
     let scheduledAt = selectedTime;
 
     if (customDate && customTime) {
-      scheduledAt = `${customDate}T${customTime}`;
+      scheduledAt = new Date(`${customDate}T${customTime}`).toISOString();
     }
 
     if (!scheduledAt) {
