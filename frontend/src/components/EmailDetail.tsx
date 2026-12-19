@@ -1,9 +1,5 @@
-import {
-  ArrowLeft,
-  MoreHorizontal,
-  Reply,
-  Forward,
-} from "lucide-react";
+import { ArrowLeft, Reply, Forward } from "lucide-react";
+import Sidebar from "./Sidebar";
 
 interface EmailDetailData {
   to: string;
@@ -20,263 +16,71 @@ interface EmailDetailProps {
 
 function EmailDetail({ onBack, email }: EmailDetailProps) {
   return (
-    <div className="min-h-screen bg-white flex">
+    <div className="flex min-h-screen">
+      <Sidebar onSelect={onBack} onCompose={onBack} />
 
-      {/* ================= LEFT SIDEBAR ================= */}
-
-      <aside className="w-[210px] shrink-0 bg-white px-[16px] pt-[25px]">
-
-        {/* Logo */}
-        <div className="mb-[20px]">
-          <div className="text-[25px] font-black tracking-[-2px] text-[#161616]">
-            KB
-          </div>
-        </div>
-
-        {/* User */}
-        <div
-          className="
-            h-[43px]
-            rounded-[8px]
-            bg-[#f4f7f5]
-            px-[9px]
-            flex
-            items-center
-            gap-[8px]
-            mb-[8px]
-          "
-        >
-          <div
-            className="
-              w-[28px]
-              h-[28px]
-              rounded-full
-              bg-[#d6c3b4]
-              flex
-              items-center
-              justify-center
-            "
-          >
-            <span className="text-[9px] font-semibold text-white">
-              KB
-            </span>
-          </div>
-
-          <div className="flex-1 min-w-0">
-
-            <p className="text-[10px] text-[#252525] truncate">
-              Konada Brahmi
-            </p>
-
-            <p className="text-[7px] text-[#969a98] truncate">
-              Konada.brahmi@domain.io
-            </p>
-
-          </div>
-        </div>
-
-        {/* Compose */}
-        <button
-          className="
-            w-full
-            h-[27px]
-            rounded-full
-            border
-            border-[#00a83b]
-            text-[#00a83b]
-            text-[10px]
-            font-medium
-          "
-        >
-          Compose
-        </button>
-
-      </aside>
-
-      {/* ================= MAIN ================= */}
-
-      <main className="flex-1 bg-white">
-
-        {/* TOP BAR */}
-
-        <div
-          className="
-            h-[58px]
-            border-b
-            border-[#eeeeee]
-            px-[20px]
-            flex
-            items-center
-          "
-        >
-
-          <button
-            onClick={onBack}
-            className="
-              w-[27px]
-              h-[27px]
-              rounded-full
-              flex
-              items-center
-              justify-center
-              hover:bg-[#f4f6f5]
-              mr-[10px]
-            "
-          >
-            <ArrowLeft size={15} />
-          </button>
-
-          {/* DYNAMIC SUBJECT */}
-          <h1 className="text-[12px] font-medium text-[#252525] truncate">
-            {email.subject}
-          </h1>
-
-          <div className="ml-auto flex items-center gap-[14px]">
-
-            <button className="text-[#888]">
-              <Reply size={14} />
-            </button>
-
-            <button className="text-[#888]">
-              <Forward size={14} />
-            </button>
-
-            <button className="text-[#888]">
-              <MoreHorizontal size={15} />
-            </button>
-
-          </div>
-
-        </div>
-
-        {/* EMAIL */}
-
-        <div className="max-w-[760px] px-[35px] pt-[25px]">
-
-          {/* SENDER */}
-
-          <div className="flex items-start">
-
-            <div
-              className="
-                w-[32px]
-                h-[32px]
-                rounded-full
-                bg-[#05b84b]
-                flex
-                items-center
-                justify-center
-                shrink-0
-              "
+      <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-8">
+        <div className="mx-auto max-w-3xl">
+          <div className="mb-6 flex items-center gap-3">
+            <button
+              onClick={onBack}
+              aria-label="Back to dashboard"
+              className="rounded-xl border border-slate-200 bg-white p-2.5 text-slate-600 shadow-sm transition hover:text-indigo-600"
             >
-              <span className="text-[10px] font-medium text-white">
-                M
-              </span>
-            </div>
-
-            <div className="ml-[10px]">
-
-              <div className="flex items-center gap-[5px]">
-
-                <span className="text-[11px] font-medium text-[#222]">
-                  Konada Brahmi
-                </span>
-
-                <span className="text-[8px] text-[#929694]">
-                  &lt;Konada.brahmi@domain.io&gt;
-                </span>
-
-              </div>
-
-              <div className="flex items-center gap-[4px] mt-[2px]">
-
-                <span className="text-[8px] text-[#777]">
-                  to {email.to}
-                </span>
-
-                <span className="text-[8px] text-[#aaa]">
-                  ˅
-                </span>
-
-              </div>
-
-            </div>
-
-            {/* DYNAMIC TIME */}
-            <span className="ml-auto text-[8px] text-[#999]">
-              {email.time}
-            </span>
-
+              <ArrowLeft size={18} />
+            </button>
+            <h1 className="truncate text-2xl font-extrabold tracking-tight text-slate-900">
+              {email.subject}
+            </h1>
           </div>
 
-          {/* BODY */}
-
-          <div className="ml-[42px] mt-[25px] text-[10px] text-[#333] leading-[1.8]">
-
-            {email.body ? (
-              <div className="whitespace-pre-wrap">
-                {email.body}
+          <article className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
+            <header className="flex items-start gap-3 border-b border-slate-100 pb-5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-indigo-500 to-fuchsia-500 text-sm font-bold text-white">
+                KB
               </div>
-            ) : (
-              <>
-                <p className="mb-[18px]">
-                  Hi {email.to},
+              <div className="min-w-0">
+                <p className="text-sm font-semibold text-slate-900">
+                  Konada Brahmi
+                  <span className="ml-2 font-normal text-slate-400">
+                    &lt;Konada.brahmi@domain.io&gt;
+                  </span>
                 </p>
-
-                <p className="mb-[18px]">
-                  {email.preview}
+                <p className="mt-0.5 truncate text-sm text-slate-500">
+                  to {email.to}
                 </p>
-              </>
-            )}
+              </div>
+              {email.time && (
+                <span className="ml-auto shrink-0 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
+                  {email.time}
+                </span>
+              )}
+            </header>
 
-            {/* Bottom actions */}
+            <div className="py-6 text-sm leading-7 text-slate-700">
+              {email.body ? (
+                <div className="whitespace-pre-wrap">{email.body}</div>
+              ) : (
+                <>
+                  <p className="mb-4">Hi {email.to},</p>
+                  <p>{email.preview}</p>
+                </>
+              )}
+            </div>
 
-            <div className="flex items-center gap-[12px] mt-[25px]">
-
-              <button
-                className="
-                  h-[28px]
-                  px-[12px]
-                  rounded-[6px]
-                  border
-                  border-[#e1e3e2]
-                  flex
-                  items-center
-                  gap-[5px]
-                  text-[8px]
-                  text-[#666]
-                "
-              >
-                <Reply size={11} />
+            <footer className="flex gap-3 border-t border-slate-100 pt-5">
+              <button className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                <Reply size={15} />
                 Reply
               </button>
-
-              <button
-                className="
-                  h-[28px]
-                  px-[12px]
-                  rounded-[6px]
-                  border
-                  border-[#e1e3e2]
-                  flex
-                  items-center
-                  gap-[5px]
-                  text-[8px]
-                  text-[#666]
-                "
-              >
-                <Forward size={11} />
+              <button className="flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50">
+                <Forward size={15} />
                 Forward
               </button>
-
-            </div>
-
-          </div>
-
+            </footer>
+          </article>
         </div>
-
       </main>
-
     </div>
   );
 }
