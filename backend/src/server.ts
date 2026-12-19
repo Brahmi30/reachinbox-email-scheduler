@@ -6,7 +6,7 @@ import emailRoutes from "./routes/emailRoutes";
 import slackRoutes from "./routes/slackRoutes";
 import { bullBoardRouter } from "./bullBoard";
 import authRoutes from "./routes/authRoutes";
-
+import { initDb } from "./config/initDb";
 dotenv.config();
 
 import "./workers/emailWorker";
