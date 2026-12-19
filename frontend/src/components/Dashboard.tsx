@@ -1,13 +1,8 @@
 import { useEffect, useState } from "react";
-import {
-  Clock3,
-  Send,
-  Search,
-  SlidersHorizontal,
-  RotateCw,
-  Star,
-  ChevronDown,
-} from "lucide-react";
+import { Clock3, CheckCircle2, Search, RotateCw, Inbox } from "lucide-react";
+import Sidebar from "./Sidebar";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000";
 
 interface Email {
   to: string;
@@ -43,93 +38,61 @@ const sentEmails: Email[] = [
   {
     to: "Mohan",
     subject: "Issue with login",
-    preview:
-      "I am having trouble logging in to the dashboard...",
-    body:
-      "I am having trouble logging in to the dashboard...",
+    preview: "I am having trouble logging in to the dashboard...",
+    body: "I am having trouble logging in to the dashboard...",
   },
 ];
 
-function Dashboard({
-  onCompose,
-  onEmailClick,
-  scheduledEmails,
-}: DashboardProps) {
-  const [activePage, setActivePage] = useState<
-    "scheduled" | "sent"
-  >("scheduled");
+const avatarColors = [
+  "bg-indigo-100 text-indigo-700",
+  "bg-emerald-100 text-emerald-700",
+  "bg-amber-100 text-amber-700",
+  "bg-rose-100 text-rose-700",
+  "bg-sky-100 text-sky-700",
+];
 
+function Dashboard({ onCompose, onEmailClick, scheduledEmails }: DashboardProps) {
+  const [activePage, setActivePage] = useState<"scheduled" | "sent">("scheduled");
   const [search, setSearch] = useState("");
-
-  const [searchResults, setSearchResults] =
-    useState<Email[] | null>(null);
-
-  const [searchLoading, setSearchLoading] =
-    useState(false);
+  const [searchResults, setSearchResults] = useState<Email[] | null>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
 
   const isScheduled = activePage === "scheduled";
 
-  /*
-   * Search Elasticsearch whenever the user types.
-   */
+  // Search Elasticsearch whenever the user types.
   useEffect(() => {
     const searchValue = search.trim();
 
-    /*
-     * If search is empty, show the normal list.
-     */
     if (!searchValue) {
       setSearchResults(null);
       setSearchLoading(false);
       return;
     }
 
-    /*
-     * Small delay so we don't call the API
-     * for every single keystroke immediately.
-     */
     const timer = setTimeout(async () => {
       try {
         setSearchLoading(true);
 
         const response = await fetch(
-          `http://localhost:5000/api/emails/search?q=${encodeURIComponent(
-            searchValue
-          )}`
+          `${API_URL}/api/emails/search?q=${encodeURIComponent(searchValue)}`
         );
 
-        if (!response.ok) {
-          throw new Error("Search failed");
-        }
+        if (!response.ok) throw new Error("Search failed");
 
-        const results: ElasticsearchEmail[] =
-          await response.json();
+        const results: ElasticsearchEmail[] = await response.json();
 
-        /*
-         * Convert Elasticsearch data into
-         * the format already used by Dashboard.
-         */
-        const formattedResults: Email[] =
+        setSearchResults(
           results.map((email) => ({
             to: email.to,
-            time: new Date(
-              email.scheduledAt
-            ).toLocaleString(),
+            time: new Date(email.scheduledAt).toLocaleString(),
             subject: email.subject,
             preview:
-              email.body.length > 60
-                ? email.body.slice(0, 60) + "..."
-                : email.body,
+              email.body.length > 60 ? email.body.slice(0, 60) + "..." : email.body,
             body: email.body,
-          }));
-
-        setSearchResults(formattedResults);
-      } catch (error) {
-        console.error(
-          "Elasticsearch search error:",
-          error
+          }))
         );
-
+      } catch (error) {
+        console.error("Elasticsearch search error:", error);
         setSearchResults([]);
       } finally {
         setSearchLoading(false);
@@ -139,448 +102,143 @@ function Dashboard({
     return () => clearTimeout(timer);
   }, [search]);
 
-  /*
-   * Use Elasticsearch results while searching.
-   * Otherwise use the normal scheduled emails.
-   */
-  const displayedScheduledEmails =
-    searchResults !== null
-      ? searchResults
-      : scheduledEmails;
+  const displayedScheduled =
+    searchResults !== null ? searchResults : scheduledEmails;
 
-  /*
-   * For the Sent page, keep the existing sent
-   * email data and filter it when searching.
-   */
-  const displayedSentEmails =
-    search.trim()
-      ? sentEmails.filter((email) => {
-          const value =
-            search.toLowerCase();
+  const displayedSent = search.trim()
+    ? sentEmails.filter((email) => {
+        const value = search.toLowerCase();
+        return (
+          email.to.toLowerCase().includes(value) ||
+          email.subject.toLowerCase().includes(value) ||
+          email.preview.toLowerCase().includes(value)
+        );
+      })
+    : sentEmails;
 
-          return (
-            email.to
-              .toLowerCase()
-              .includes(value) ||
-            email.subject
-              .toLowerCase()
-              .includes(value) ||
-            email.preview
-              .toLowerCase()
-              .includes(value)
-          );
-        })
-      : sentEmails;
+  const list = isScheduled ? displayedScheduled : displayedSent;
 
-  /*
-   * Clear search.
-   */
   const handleRefresh = () => {
     setSearch("");
     setSearchResults(null);
   };
 
   return (
-    <div className="min-h-screen bg-white flex">
+    <div className="flex min-h-screen">
+      <Sidebar
+        active={activePage}
+        onSelect={setActivePage}
+        onCompose={onCompose}
+        scheduledCount={scheduledEmails.length}
+        sentCount={sentEmails.length}
+      />
 
-      {/* LEFT SIDEBAR */}
-      <aside className="w-[210px] shrink-0 bg-white px-[16px] pt-[25px]">
-
-        {/* Logo */}
-        <div className="mb-[20px]">
-          <div className="text-[25px] font-black tracking-[-2px] text-[#161616]">
-            KB
-          </div>
-        </div>
-
-        {/* User */}
-        <div
-          className="
-            h-[43px]
-            rounded-[8px]
-            bg-[#f4f7f5]
-            px-[9px]
-            flex
-            items-center
-            gap-[8px]
-            mb-[8px]
-          "
-        >
-          <div className="w-[28px] h-[28px] rounded-full bg-[#d6c3b4] flex items-center justify-center overflow-hidden">
-            <span className="text-[9px] font-semibold text-white">
-              KB
-            </span>
-          </div>
-
-          <div className="flex-1 min-w-0">
-            <p className="text-[10px] text-[#252525] truncate">
-              Konada Brahmi
-            </p>
-
-            <p className="text-[7px] text-[#969a98] truncate">
-              Konada.brahmi@domain.io
-            </p>
+      <main className="min-w-0 flex-1 px-5 py-6 md:px-10 md:py-8">
+        <div className="mx-auto max-w-4xl">
+          <div className="mb-6 flex items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
+                {isScheduled ? "Scheduled emails" : "Sent emails"}
+              </h1>
+              <p className="mt-1 text-sm text-slate-500">
+                {isScheduled
+                  ? "Emails waiting for their send time."
+                  : "Emails that have already gone out."}
+              </p>
+            </div>
+            <button
+              onClick={onCompose}
+              className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 md:hidden"
+            >
+              Compose
+            </button>
           </div>
 
-          <ChevronDown
-            size={12}
-            className="text-[#929693]"
-          />
-        </div>
-
-        {/* Compose */}
-        <button
-          onClick={onCompose}
-          className="
-            w-full
-            h-[27px]
-            rounded-full
-            border
-            border-[#00a83b]
-            text-[#00a83b]
-            text-[10px]
-            font-medium
-            hover:bg-[#effaf3]
-            transition
-          "
-        >
-          Compose
-        </button>
-
-        {/* CORE */}
-        <div className="mt-[19px]">
-
-          <p className="text-[8px] text-[#a3a6a4] mb-[5px]">
-            CORE
-          </p>
-
-          {/* Scheduled */}
-          <button
-            onClick={() =>
-              setActivePage("scheduled")
-            }
-            className={`
-              w-full
-              h-[28px]
-              rounded-[7px]
-              px-[10px]
-              flex
-              items-center
-              text-left
-              transition
-              ${
-                isScheduled
-                  ? "bg-[#e2f5eb]"
-                  : "bg-white hover:bg-[#f5f7f6]"
-              }
-            `}
-          >
-            <Clock3
-              size={12}
-              className="text-[#56645c] mr-[9px]"
-            />
-
-            <span className="text-[9px] text-[#303432]">
-              Scheduled
-            </span>
-
-            <span className="ml-auto text-[8px] text-[#7f8883]">
-              {scheduledEmails.length}
-            </span>
-          </button>
-
-          {/* Sent */}
-          <button
-            onClick={() =>
-              setActivePage("sent")
-            }
-            className={`
-              w-full
-              h-[28px]
-              rounded-[7px]
-              px-[10px]
-              flex
-              items-center
-              text-left
-              transition
-              ${
-                !isScheduled
-                  ? "bg-[#e2f5eb]"
-                  : "bg-white hover:bg-[#f5f7f6]"
-              }
-            `}
-          >
-            <Send
-              size={12}
-              className="text-[#56645c] mr-[9px]"
-            />
-
-            <span className="text-[9px] text-[#303432]">
-              Sent
-            </span>
-
-            <span className="ml-auto text-[8px] text-[#7f8883]">
-              {sentEmails.length}
-            </span>
-          </button>
-
-        </div>
-      </aside>
-
-      {/* MAIN CONTENT */}
-      <main className="flex-1 bg-white">
-
-        {/* SEARCH */}
-        <div className="h-[55px] px-[20px] flex items-center">
-
-          <div
-            className="
-              w-[365px]
-              h-[25px]
-              rounded-full
-              bg-[#f3f6f4]
-              flex
-              items-center
-              px-[10px]
-            "
-          >
-            <Search
-              size={11}
-              className="text-[#9ca29e] mr-[6px]"
-            />
-
-            <input
-              type="text"
-              value={search}
-              onChange={(e) =>
-                setSearch(e.target.value)
-              }
-              placeholder="Search"
-              className="
-                w-full
-                bg-transparent
-                outline-none
-                text-[9px]
-                text-[#333]
-                placeholder:text-[#a7aaa8]
-              "
-            />
-
-            {searchLoading && (
-              <span className="text-[7px] text-[#999]">
-                Searching...
-              </span>
-            )}
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex flex-1 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 shadow-sm focus-within:border-indigo-400">
+              <Search size={16} className="text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search by recipient, subject or message"
+                className="w-full bg-transparent text-sm outline-none placeholder:text-slate-400"
+              />
+              {searchLoading && (
+                <span className="text-xs text-slate-400">Searching...</span>
+              )}
+            </div>
+            <button
+              onClick={handleRefresh}
+              aria-label="Clear search"
+              className="rounded-xl border border-slate-200 bg-white p-3 text-slate-500 shadow-sm transition hover:text-indigo-600"
+            >
+              <RotateCw size={16} />
+            </button>
           </div>
 
-          <button
-            className="ml-[12px] text-[#9da39f]"
-          >
-            <SlidersHorizontal size={11} />
-          </button>
-
-          <button
-            onClick={handleRefresh}
-            className="ml-[13px] text-[#9da39f]"
-          >
-            <RotateCw size={11} />
-          </button>
-
-        </div>
-
-        {/* EMAIL LIST */}
-        <div className="px-[20px]">
-
-          {/* SCHEDULED EMAILS */}
-          {isScheduled &&
-            displayedScheduledEmails.map(
-              (email, index) => (
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+            {list.map((email, index) => (
+              <button
+                key={index}
+                onClick={() => onEmailClick(email)}
+                className="flex w-full items-center gap-4 border-b border-slate-100 px-5 py-4 text-left transition last:border-b-0 hover:bg-indigo-50/40"
+              >
                 <div
-                  key={index}
-                  onClick={() =>
-                    onEmailClick(email)
-                  }
-                  className="
-                    h-[43px]
-                    border-b
-                    border-[#eeeeee]
-                    flex
-                    items-center
-                    hover:bg-[#fbfcfb]
-                    cursor-pointer
-                  "
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                    avatarColors[index % avatarColors.length]
+                  }`}
                 >
+                  {email.to.trim().charAt(0).toUpperCase()}
+                </div>
 
-                  {/* Recipient */}
-                  <div className="w-[110px] shrink-0">
-                    <p className="text-[9px] font-medium text-[#202321]">
-                      To: {email.to}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {email.to}
                     </p>
+                    {isScheduled ? (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-700">
+                        <Clock3 size={11} />
+                        {email.time}
+                      </span>
+                    ) : (
+                      <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-700">
+                        <CheckCircle2 size={11} />
+                        Sent
+                      </span>
+                    )}
                   </div>
-
-                  {/* Time */}
-                  <div className="shrink-0">
-
-                    <span
-                      className="
-                        inline-flex
-                        items-center
-                        h-[18px]
-                        px-[7px]
-                        rounded-full
-                        bg-[#fff0df]
-                        text-[#f28b29]
-                        text-[7px]
-                        whitespace-nowrap
-                      "
-                    >
-                      <Clock3
-                        size={8}
-                        className="mr-[3px]"
-                      />
-
-                      {email.time}
-                    </span>
-
-                  </div>
-
-                  {/* Subject */}
-                  <div className="ml-[7px] min-w-0 flex-1">
-
-                    <span className="text-[9px] font-medium text-[#292b2a]">
+                  <p className="mt-0.5 truncate text-sm text-slate-600">
+                    <span className="font-medium text-slate-800">
                       {email.subject}
                     </span>
-
-                    <span className="text-[8px] text-[#9b9f9d] ml-[4px]">
-                      - {email.preview}
-                    </span>
-
-                  </div>
-
-                  {/* Star */}
-                  <button
-                    onClick={(e) =>
-                      e.stopPropagation()
-                    }
-                    className="ml-[8px] mr-[1px] text-[#b9bdbb] hover:text-[#888]"
-                  >
-                    <Star size={11} />
-                  </button>
-
+                    <span className="text-slate-400"> - {email.preview}</span>
+                  </p>
                 </div>
-              )
-            )}
+              </button>
+            ))}
 
-          {/* SEARCH EMPTY STATE */}
-          {isScheduled &&
-            searchResults !== null &&
-            !searchLoading &&
-            displayedScheduledEmails.length ===
-              0 && (
-              <div className="py-[50px] text-center">
-                <p className="text-[10px] text-[#999]">
-                  No emails found
-                </p>
-              </div>
-            )}
-
-          {/* EMPTY SCHEDULED STATE */}
-          {isScheduled &&
-            searchResults === null &&
-            scheduledEmails.length === 0 && (
-              <div className="py-[50px] text-center">
-                <p className="text-[10px] text-[#999]">
-                  No scheduled emails
-                </p>
-              </div>
-            )}
-
-          {/* SENT EMAILS */}
-          {!isScheduled &&
-            displayedSentEmails.map(
-              (email, index) => (
-                <div
-                  key={index}
-                  onClick={() =>
-                    onEmailClick(email)
-                  }
-                  className="
-                    h-[43px]
-                    border-b
-                    border-[#eeeeee]
-                    flex
-                    items-center
-                    hover:bg-[#fbfcfb]
-                    cursor-pointer
-                  "
-                >
-
-                  {/* Recipient */}
-                  <div className="w-[110px] shrink-0">
-                    <p className="text-[9px] font-medium text-[#202321]">
-                      To: {email.to}
-                    </p>
-                  </div>
-
-                  {/* Sent badge */}
-                  <div className="shrink-0">
-
-                    <span
-                      className="
-                        inline-flex
-                        items-center
-                        justify-center
-                        h-[18px]
-                        px-[9px]
-                        rounded-full
-                        bg-[#f0f1f1]
-                        text-[#747876]
-                        text-[7px]
-                      "
-                    >
-                      Sent
-                    </span>
-
-                  </div>
-
-                  {/* Subject */}
-                  <div className="ml-[7px] min-w-0 flex-1">
-
-                    <span className="text-[9px] font-medium text-[#292b2a]">
-                      {email.subject}
-                    </span>
-
-                    <span className="text-[8px] text-[#9b9f9d] ml-[4px]">
-                      - {email.preview}
-                    </span>
-
-                  </div>
-
-                  {/* Star */}
-                  <button
-                    onClick={(e) =>
-                      e.stopPropagation()
-                    }
-                    className="ml-[8px] mr-[1px] text-[#b9bdbb] hover:text-[#888]"
-                  >
-                    <Star size={11} />
-                  </button>
-
+            {list.length === 0 && (
+              <div className="flex flex-col items-center px-6 py-16 text-center">
+                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+                  <Inbox size={22} />
                 </div>
-              )
-            )}
-
-          {/* EMPTY SENT STATE */}
-          {!isScheduled &&
-            displayedSentEmails.length ===
-              0 && (
-              <div className="py-[50px] text-center">
-                <p className="text-[10px] text-[#999]">
-                  No sent emails
+                <p className="text-sm font-semibold text-slate-700">
+                  {search.trim()
+                    ? "No emails match your search"
+                    : isScheduled
+                    ? "Nothing scheduled yet"
+                    : "No sent emails yet"}
+                </p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {search.trim()
+                    ? "Try a different word or clear the search."
+                    : "Click Compose email to schedule your first one."}
                 </p>
               </div>
             )}
-
+          </div>
         </div>
       </main>
     </div>
