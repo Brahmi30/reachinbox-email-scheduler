@@ -57,7 +57,7 @@ app.get("/db-test", async (req, res) => {
     });
   }
 });
-
+await initDb();
 app.listen(PORT, HOST, () => {
   console.log(
     `Server running on port ${PORT}`
